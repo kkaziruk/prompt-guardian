@@ -1,8 +1,8 @@
-![Prompt Guardian: a Chrome extension that scores how much work a prompt hands to an AI](docs/header.png)
+![Prompt Guardian: shows how much of the work you're handing to AI](docs/header.png)
 
 # Prompt Guardian
 
-A Chrome extension that measures, as you type, how much of the work a prompt hands to ChatGPT or Claude, and suggests a version that asks for guidance instead of a finished answer. It judges the prompt inside the browser, so nothing you write is sent anywhere else.
+This is a Chrome extension for ChatGPT and Claude. It reads your prompt as you type, shows how much of the work you're handing over, and suggests a version that asks for guidance instead. Nothing you type is sent anywhere else.
 
 ![The panel reacting to "Write my essay for me"](docs/panel.png)
 
