@@ -1,11 +1,10 @@
-// popup.js — Prompt Guardian v1.1
+// popup.js — Prompt Guardian v2.0
 
 document.addEventListener('DOMContentLoaded', () => {
 
-  chrome.storage.local.get(['userProfile', 'apiKey', 'enabled', 'stats'], (data) => {
+  chrome.storage.local.get(['userProfile', 'enabled'], (data) => {
     const profile = data.userProfile;
     const enabled = data.enabled !== false;
-    const stats   = data.stats || { total: 0, improved: 0, sentAnyway: 0 };
 
     // Toggle state
     const toggle = document.getElementById('enabled-toggle');
@@ -15,17 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     status.textContent = enabled ? 'On' : 'Off';
     if (!enabled) banner.style.display = 'block';
 
-    // Stats — remove dim class if non-zero
-    const totalEl = document.getElementById('stat-total');
-    const sentEl  = document.getElementById('stat-sent');
-    totalEl.textContent = stats.total    || 0;
-    sentEl.textContent  = stats.sentAnyway || 0;
-    document.getElementById('stat-improved').textContent = stats.improved || 0;
-    if ((stats.total || 0) > 0) totalEl.classList.remove('dim');
-    if ((stats.sentAnyway || 0) > 0) sentEl.classList.remove('dim');
-
     renderProfile(profile);
-    if (data.apiKey) document.getElementById('api-key').value = data.apiKey;
   });
 
   // ── Toggle ────────────────────────────────────────────────────────
@@ -40,16 +29,6 @@ document.addEventListener('DOMContentLoaded', () => {
       tabs.forEach(tab => {
         chrome.tabs.sendMessage(tab.id, { type: 'ENABLED_CHANGED', enabled }).catch(() => {});
       });
-    });
-  });
-
-  // ── Save key ──────────────────────────────────────────────────────
-  document.getElementById('btn-save').addEventListener('click', () => {
-    const key = document.getElementById('api-key').value.trim();
-    chrome.storage.local.set({ apiKey: key }, () => {
-      const msg = document.getElementById('saved-msg');
-      msg.style.display = 'block';
-      setTimeout(() => { msg.style.display = 'none'; }, 2000);
     });
   });
 

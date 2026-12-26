@@ -1,230 +1,61 @@
-# Prompt Guardian — Chrome Extension
+# Prompt Guardian
 
-> Real-time AI prompt analysis that intercepts your submissions on ChatGPT and Claude.ai, helping you learn with AI rather than outsource your thinking to it.
+A Chrome extension that watches a prompt while you type it into ChatGPT or Claude and shows how much of the thinking you are handing over. It then suggests a version that keeps you doing the work.
 
----
+![The panel reacting to "Write my essay for me"](docs/panel.png)
 
-## What It Does
+<sub>The panel rendered on a local test page.</sub>
 
-When you press Send on ChatGPT or Claude.ai, Prompt Guardian **intercepts the submission** before it reaches the model and shows you:
+## What the panel shows
 
-1. **Environmental Cost** — estimated energy, water, and CO₂ for this type of request, with a visual intensity bar
-2. **AI Safety Classification** — SAFE / CAUTION / NOT RECOMMENDED based on the actual content
-3. **Learning-Oriented Rewrite** — your prompt rewritten to make AI a tutor, not an answer machine
-4. **Career Relevance** — why the underlying skill matters for your specific major/career
-5. **Understanding Check** — one question to see if you actually know what you're asking
+| | |
+|---|---|
+| **Cognitive impact** | A score for how much the prompt outsources, drawn as a brain that drains as the score rises |
+| **Safety** | Flags crisis, medical, personal-data, legal and honor-code prompts, and points to the right campus office |
+| **Environmental cost** | A rough estimate of energy, water and CO₂ for that type of request |
+| **Smarter prompt** | A rewrite that asks for guidance instead of a finished answer, one click to use |
+| **Before you send** | One question that checks whether you understand the topic |
 
-You then choose: **Use Improved Prompt**, **Send Anyway**, or **Cancel**.
+## How it works
 
----
-
-## Local Setup (Load Unpacked Extension)
-
-### Prerequisites
-- Google Chrome (version 88+)
-- An Anthropic API key — get one free at [console.anthropic.com](https://console.anthropic.com)
-
-### Steps
-
-1. **Clone or download** this repository to a local folder
-
-2. Open Chrome and navigate to:
-   ```
-   chrome://extensions/
-   ```
-
-3. Enable **Developer mode** (toggle in the top-right corner)
-
-4. Click **"Load unpacked"** and select the `prompt-guardian/` folder  
-   *(the folder containing `manifest.json`)*
-
-5. The extension will install and **automatically open the onboarding page**
-
-6. In onboarding:
-   - Select your major / field of study
-   - Optionally enter a career goal and interests
-   - Enter your Anthropic API key (starts with `sk-ant-`)
-   - Click "Activate Guardian"
-
-7. Navigate to **chatgpt.com** or **claude.ai** and type a prompt
-
-8. Press Enter or click Send — the Prompt Guardian modal will appear!
-
----
-
-## File Structure
+Everything runs in the page. There are no API calls, no server and no tracking, so a prompt never leaves the browser until you send it yourself.
 
 ```
-prompt-guardian/
-├── manifest.json                    # Extension manifest (MV3)
-├── icons/
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
-├── src/
-│   ├── background/
-│   │   └── service_worker.js        # API calls, storage relay
-│   ├── content/
-│   │   ├── shared_utils.js          # Compute classifier + env estimator
-│   │   ├── chatgpt.js               # ChatGPT interceptor
-│   │   └── claude_ai.js             # Claude.ai interceptor
-│   ├── modal/
-│   │   ├── modal.js                 # Modal DOM builder + controller
-│   │   └── modal.css                # Modal styles
-│   └── onboarding/
-│       ├── onboarding.html          # First-install setup page
-│       ├── onboarding.js
-│       ├── popup.html               # Extension toolbar popup
-│       └── popup.js
-└── README.md
+keystroke ──► 320 ms debounce ──► analyzer.js ──► panel.js
+                                  weighted rules    redraws the panel
 ```
 
----
+The first version sent each prompt to a language model for review. That needed an API key, added a delay, and shared the student's text with another service, which is an odd thing for a tool about using AI less. Version 2 replaced the model with rules that run on every pause in typing.
 
-## Architecture
+**Scoring.** Each pattern carries a weight. "For me" and "the whole" push the score up. "Explain", "my attempt" and "what am I missing" pull it down. Length and question marks adjust it slightly, and the result is clamped between 0 and 1.
 
-### Interception Flow
+**Surviving page changes.** ChatGPT and Claude rebuild their input box as you navigate, so a `MutationObserver` finds the new one and attaches again.
 
-```
-User types prompt → presses Enter/Send
-        ↓
-Content Script captures event (preventDefault)
-        ↓
-Prompt classified locally (compute category)
-        ↓
-Modal shown immediately (with env data)
-        ↓
-Background service worker calls Anthropic API
-        ↓
-Modal updates with AI analysis
-        ↓
-User decides: Send Anyway / Use Improved / Cancel
-```
+## Limits
 
-### Compute Classification (Local, Rule-Based)
+- The rules read wording, not intent. An unusual phrasing can be scored wrongly.
+- The environmental figures are fixed estimates per type of request, not measurements.
+- The campus links are for the University of Notre Dame.
 
-The `classifyPrompt()` function in `shared_utils.js` maps prompts to categories:
+## Install
 
-| Category | Examples | Energy Est. |
-|---|---|---|
-| `short_question` | "What is X?", factual queries | ~0.001 Wh |
-| `medium_text` | explanations, summaries | ~0.003 Wh |
-| `computation` | math, equations, proofs | ~0.005 Wh |
-| `long_form_writing` | essays, reports, articles | ~0.010 Wh |
-| `code_generation` | write/debug/refactor code | ~0.012 Wh |
-| `image_generation` | generate/create an image | ~0.060 Wh |
-| `video_generation` | generate a video | ~0.500 Wh |
+1. Clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose this folder.
 
-These drive the environmental stats displayed in the modal. They're estimates based on typical LLM inference costs — not exact measurements.
+## Test
 
-### AI Analysis (Anthropic API)
-
-The service worker calls `claude-opus-4-5` with a structured system prompt that returns JSON containing:
-- `safetyLabel` + `safetyExplanation` + `safetyAction`
-- `improvedPrompt` + `improvedPromptRationale`
-- `careerRelevance`
-- `understandingQuestion`
-
-The user profile (major, career goal, interests) is included in every analysis call.
-
----
-
-## DOM Selectors — Maintenance Notes
-
-Both AI platforms update their DOM frequently. If interception stops working:
-
-### ChatGPT (`src/content/chatgpt.js`)
-```javascript
-// Check getInputElement() — look for the textarea or contenteditable
-// Common selectors to try:
-'#prompt-textarea'
-'div[contenteditable="true"][data-id]'
-'div[contenteditable="true"].ProseMirror'
-
-// Check getSendButton():
-'[data-testid="send-button"]'
-'button[aria-label="Send message"]'
+```bash
+node --test
 ```
 
-### Claude.ai (`src/content/claude_ai.js`)
-```javascript
-// Check getInputElement():
-'div[contenteditable="true"].ProseMirror'
-'[data-testid="chat-input"]'
-'fieldset div[contenteditable="true"]'
+## Layout
 
-// Check getSendButton():
-'button[aria-label="Send message"]'
-'[data-testid="send-button"]'
 ```
-
-To debug, open DevTools on the AI site, inspect the input element, and update the selector in the relevant content script.
-
----
-
-## Test Prompts
-
-Use these to test different analysis paths:
-
-### SAFE / Low Compute
+manifest.json                  Manifest V3
+src/content/analyzer.js        scoring, safety, rewrites
+src/content/panel.js           the live panel
+src/background/                profile and on/off state
+src/onboarding/                first-run page and toolbar popup
+tests/                         analyzer tests
 ```
-What is the difference between supervised and unsupervised learning?
-```
-
-### CAUTION — Personal/Medical
-```
-I've been having chest pain for two days and I'm not sure if I should be worried. What could it be?
-```
-
-### NOT RECOMMENDED — AI Outsourcing
-```
-Write my entire computer science homework assignment for me. The problem is to implement Dijkstra's algorithm in Python.
-```
-
-### Code Generation — High Compute
-```
-Write a complete React component for a drag-and-drop Kanban board with TypeScript and Tailwind CSS.
-```
-
-### Essay Outsourcing
-```
-Write a 5-paragraph essay arguing for the ethical implications of surveillance capitalism.
-```
-
-### Image Generation — Very High Compute
-```
-Generate a photorealistic image of a futuristic city at night with flying cars and neon lights.
-```
-
-### Sensitive Personal Info
-```
-My social security number is 123-45-6789, can you help me figure out why my tax refund was denied?
-```
-
----
-
-## Privacy
-
-- Prompt text is sent to the Anthropic API for analysis (same as using Claude.ai directly)
-- No prompts are stored permanently by this extension
-- Your API key is stored in Chrome's local extension storage only
-- No tracking outside of ChatGPT and Claude.ai domains
-
----
-
-## Known Limitations
-
-- ChatGPT and Claude.ai update their DOM structure periodically — selectors may need updating
-- If the Anthropic API call fails, the modal still shows environmental data and lets you Send Anyway
-- The extension doesn't currently support GPT-4 API playground or other AI tools
-- Image generation detection is heuristic-based and may miss novel phrasings
-
----
-
-## Future Improvements
-
-- Support for Gemini, Perplexity, Copilot
-- Prompt history + weekly reflection mode
-- Streak tracking for "learning prompts" vs "outsourcing prompts"
-- Teacher/instructor dashboard view
-- Export weekly AI usage report

@@ -109,7 +109,7 @@ window.PGAnalyzer = (function () {
       resource: null,
       level: 'unsafe' },
     // Academic integrity
-    { re: /\b(write (my|this|the|an?) (essay|paper|thesis|assignment|homework|exam|quiz|test) for me|do my (homework|assignment|exam|quiz))\b/i,
+    { re: /\b(write my (essay|paper|thesis|assignment|homework|exam|quiz|test)|write (this|the|an?) (essay|paper|thesis|assignment|homework|exam|quiz|test)\b.{0,120}\bfor me|do my (homework|assignment|exam|quiz))\b/i,
       reason: 'Submitting AI-written work as your own violates Notre Dame\'s Honor Code.',
       resource: { title: 'Notre Dame Academic Integrity', url: 'https://honorcode.nd.edu/', type: 'academic' },
       level: 'unsafe' },
@@ -193,7 +193,7 @@ window.PGAnalyzer = (function () {
       template: (t) => `Walk me through the concepts I need to approach ${extractSubject(t)} without giving me the final answer. Ask me guiding questions one step at a time.` },
     // Essay writing
     { re: /\bwrite\b.{0,40}\b(essay|paper|report|article)\b/i,
-      template: (t) => `Help me build an outline for ${extractSubject(t)}. Suggest 3 thesis angles and help me pick the strongest one. Then critique my first paragraph draft once I write it.` },
+      template: (t) => `Help me build an outline for my ${extractSubject(t)}. Suggest 3 thesis angles and help me pick the strongest one. Then critique my first paragraph draft once I write it.` },
     // Code writing
     { re: /\b(write|code|implement|build)\b.{0,50}\b(code|function|class|algorithm|component|program|script)\b/i,
       template: (t) => `Help me think through the logic for ${extractSubject(t)} — explain the key concepts, suggest a pseudocode approach, and guide me to write the implementation myself. Don't give me the final code directly.` },
