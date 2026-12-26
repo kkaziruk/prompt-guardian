@@ -1,8 +1,8 @@
-![Prompt Guardian shows how much of your thinking you are handing to an AI](docs/header.png)
+![Prompt Guardian: a Chrome extension that scores how much work a prompt hands to an AI](docs/header.png)
 
 # Prompt Guardian
 
-A Chrome extension that measures, as you type, how much of the thinking a prompt hands to ChatGPT or Claude, and suggests a version that keeps you doing the work. It judges the prompt inside the browser, so nothing you write is sent anywhere else.
+A Chrome extension that measures, as you type, how much of the work a prompt hands to ChatGPT or Claude, and suggests a version that asks for guidance instead of a finished answer. It judges the prompt inside the browser, so nothing you write is sent anywhere else.
 
 ![The panel reacting to "Write my essay for me"](docs/panel.png)
 
@@ -27,7 +27,7 @@ keystroke ──► 320 ms debounce ──► analyzer.js ──► panel.js
                                   weighted rules    redraws the panel
 ```
 
-The first version sent each prompt to a language model for review. That needed an API key, added a delay, and shared the student's text with another service, which is an odd thing for a tool about using AI less. Version 2 replaced the model with rules that run on every pause in typing.
+The first version sent each prompt to a language model for review. That needed an API key, added a delay, and shared the student's text with another service. Version 2 replaced the model with rules that run on every pause in typing.
 
 **Scoring.** Each pattern carries a weight. "For me" and "the whole" push the score up. "Explain", "my attempt" and "what am I missing" pull it down. Length and question marks adjust it slightly, and the result is clamped between 0 and 1.
 
