@@ -1,3 +1,5 @@
+![Prompt Guardian shows how much of your thinking you are handing to an AI](docs/header.png)
+
 # Prompt Guardian
 
 A Chrome extension that watches a prompt while you type it into ChatGPT or Claude and shows how much of the thinking you are handing over. It then suggests a version that keeps you doing the work.
