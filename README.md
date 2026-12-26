@@ -2,7 +2,7 @@
 
 # Prompt Guardian
 
-A Chrome extension that watches a prompt while you type it into ChatGPT or Claude and shows how much of the thinking you are handing over. It then suggests a version that keeps you doing the work.
+A Chrome extension that measures, as you type, how much of the thinking a prompt hands to ChatGPT or Claude, and suggests a version that keeps you doing the work. It judges the prompt inside the browser, so nothing you write is sent anywhere else.
 
 ![The panel reacting to "Write my essay for me"](docs/panel.png)
 
